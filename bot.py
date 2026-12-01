@@ -3,9 +3,14 @@ import discord
 from discord.ext import commands
 from google import genai
 
-FORUM_CHANNEL_ID = int(os.environ["FORUM_CHANNEL_ID"])
-GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]
+# Clipping Library & Creator Library forum channel IDs
+FORUM_CHANNEL_IDS = {
+    1575561389223976980,  # clipping library
+    1575561716941586573,  # creator library
+}
+
 DISCORD_TOKEN = os.environ["DISCORD_TOKEN"]
+GEMINI_API_KEY = os.environ["GEMINI_API_KEY"]
 
 client_ai = genai.Client(api_key=GEMINI_API_KEY)
 
@@ -46,12 +51,12 @@ class SummaryView(discord.ui.View):
 @bot.event
 async def on_ready():
     bot.add_view(SummaryView())
-    print(f"Logged in as {bot.user}")
+    print(f"Logged in as {bot.user} | Watching forums: {FORUM_CHANNEL_IDS}")
 
 
 @bot.event
 async def on_thread_create(thread: discord.Thread):
-    if thread.parent_id != FORUM_CHANNEL_ID:
+    if thread.parent_id not in FORUM_CHANNEL_IDS:
         return
 
     await thread.send(
@@ -63,7 +68,7 @@ async def on_thread_create(thread: discord.Thread):
 @bot.command()
 @commands.has_permissions(manage_threads=True)
 async def addbutton(ctx):
-    if isinstance(ctx.channel, discord.Thread) and ctx.channel.parent_id == FORUM_CHANNEL_ID:
+    if isinstance(ctx.channel, discord.Thread) and ctx.channel.parent_id in FORUM_CHANNEL_IDS:
         await ctx.message.delete()
         await ctx.send("Short on time? Tap below for a private TL;DR of this post:", view=SummaryView())
 
